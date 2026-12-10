@@ -41,6 +41,14 @@ export class SnowVillageSimulation {
   treeGlowTimer = 0;
   hoverX: number | null = null;
   hoverY: number | null = null;
+  gameModeActive = false;
+  keepDogInGame = false;
+  hideVillageProps = false;
+  slideHillOut = false;
+  hillExitProgress = 0;
+  villagePropsAlpha = 1;
+  runnerScroll = 0;
+  runnerScrollSpeed = 0;
   private nextId = 1;
   private activityTimer = 2.0;
 
@@ -273,24 +281,136 @@ export class SnowVillageSimulation {
     this.metrics = nextMetrics;
 
     for (const v of this.villagers) {
-      v.x = this.clampX(v.x * ratio);
-      v.targetX = this.clampX(v.targetX * ratio);
-      v.y = getGroundY(v.x, nextMetrics);
+      if (v.state === "exitOffscreen" || v.x < 0 || v.x > prevW) {
+        v.x = v.x < prevW * 0.5 ? -22 : nextMetrics.vw + 22;
+        v.targetX = v.state === "exitOffscreen" ? v.x : this.clampX(v.targetX * ratio);
+        v.y = this.getGroundYAt(this.clampX(v.x, 2));
+      } else {
+        v.x = this.clampX(v.x * ratio);
+        v.targetX = this.clampX(v.targetX * ratio);
+        v.y = this.getGroundYAt(v.x);
+      }
     }
     for (const sm of this.snowmen) {
       sm.x = this.clampX(sm.x * ratio, nextMetrics.slopeEndX + 14);
     }
     for (const d of this.dogs) {
-      d.x = this.clampX(d.x * ratio);
-      d.targetX = this.clampX(d.targetX * ratio);
-      d.y = getGroundY(d.x, nextMetrics);
+      if (d.state === "exitOffscreen" || d.x < 0 || d.x > prevW) {
+        d.x = d.x < prevW * 0.5 ? -22 : nextMetrics.vw + 22;
+        d.targetX = d.state === "exitOffscreen" ? d.x : this.clampX(d.targetX * ratio);
+        d.y = this.getGroundYAt(this.clampX(d.x, 2));
+      } else {
+        d.x = this.clampX(d.x * ratio);
+        d.targetX = this.clampX(d.targetX * ratio);
+        d.y = this.getGroundYAt(d.x);
+      }
     }
     this.sled.x = this.clampX(this.sled.x * ratio);
-    this.sled.y = getGroundY(this.sled.x, nextMetrics);
+    this.sled.y = this.getGroundYAt(this.sled.x);
     for (const c of this.clouds) {
       c.x *= ratio;
     }
     this.syncSnowflakeCount();
+  }
+
+  getHillEase(): number {
+    const p = Math.max(0, Math.min(1, this.hillExitProgress));
+    return p * p * (3 - 2 * p);
+  }
+
+  getHillShiftX(): number {
+    return this.getHillEase() * (this.metrics.slopeEndX + 32);
+  }
+
+  getGroundYAt(x: number): number {
+    const cx = Math.max(2, Math.min(this.metrics.vw - 2, x));
+    return getGroundY(cx, this.metrics, this.getHillShiftX(), this.runnerScroll);
+  }
+
+  enterGameMode(kind: "target" | "runner" | "treasure"): void {
+    const m = this.metrics;
+    this.gameModeActive = true;
+    this.keepDogInGame = kind === "treasure";
+    this.hideVillageProps = kind === "runner" || kind === "target";
+    this.slideHillOut = kind === "runner";
+    if (!this.slideHillOut) {
+      this.runnerScrollSpeed = 0;
+    }
+    this.snowballs = [];
+
+    this.sled.riderId = null;
+    this.sled.state = "parked";
+    this.sled.vx = 0;
+    this.sled.x = Math.round(m.slopeEndX + 14);
+    this.sled.y = this.getGroundYAt(this.sled.x);
+
+    for (const v of this.villagers) {
+      v.state = "exitOffscreen";
+      const goLeft = v.x < m.vw * 0.5;
+      v.targetX = goLeft ? -22 : m.vw + 22;
+      v.facing = goLeft ? -1 : 1;
+      v.targetId = null;
+      v.heldSnowballRadius = 0;
+      v.volleysLeft = 0;
+      v.vy = 0;
+    }
+
+    for (const d of this.dogs) {
+      d.zoomiesTimer = 0;
+      if (!this.keepDogInGame) {
+        d.state = "exitOffscreen";
+        const goLeft = d.x < m.vw * 0.5;
+        d.targetX = goLeft ? -22 : m.vw + 22;
+        d.facing = goLeft ? -1 : 1;
+      } else if (d.state === "exitOffscreen" || d.x < 4 || d.x > m.vw - 4) {
+        d.state = "enterFromEdge";
+        d.targetX = this.clampX(m.slopeEndX + 36);
+        d.facing = d.targetX >= d.x ? 1 : -1;
+      }
+    }
+  }
+
+  exitGameMode(): void {
+    const m = this.metrics;
+    this.gameModeActive = false;
+    this.keepDogInGame = false;
+    this.hideVillageProps = false;
+    this.slideHillOut = false;
+    this.runnerScrollSpeed = 0;
+    this.activityTimer = 2.2;
+
+    const minX = m.slopeEndX + 14;
+    const maxX = Math.max(minX + 24, m.vw - 18);
+    const count = Math.max(1, this.villagers.length);
+
+    this.villagers.forEach((v, idx) => {
+      const sideLeft = v.x < m.vw * 0.5;
+      if (v.x >= -6 && v.x <= m.vw + 6 && v.state !== "exitOffscreen") {
+        // Already inside; walk peacefully
+      } else {
+        v.x = sideLeft ? -12 - (idx % 3) * 7 : m.vw + 12 + (idx % 3) * 7;
+      }
+      const slot = minX + ((maxX - minX) * (idx + 0.5)) / count;
+      v.targetX = this.clampX(slot + this.rand(-8, 8), minX);
+      v.state = "enterFromEdge";
+      v.facing = v.targetX >= v.x ? 1 : -1;
+      v.targetId = null;
+      v.heldSnowballRadius = 0;
+      v.volleysLeft = 0;
+      v.vy = 0;
+    });
+
+    this.dogs.forEach((d, idx) => {
+      if (d.state === "exitOffscreen" || d.x < 0 || d.x > m.vw) {
+        d.x = d.x < m.vw * 0.5 ? -14 - idx * 8 : m.vw + 14 + idx * 8;
+        d.targetX = this.clampX(this.rand(m.slopeEndX + 20, m.vw - 24));
+        d.state = "enterFromEdge";
+        d.facing = d.targetX >= d.x ? 1 : -1;
+      } else {
+        d.state = "wag";
+        d.stateTimer = 1.0;
+      }
+    });
   }
 
   private clampX(x: number, minX = 12): number {
@@ -565,6 +685,27 @@ export class SnowVillageSimulation {
       this.treeGlowTimer = Math.max(0, this.treeGlowTimer - dt);
     }
 
+    const hillTarget = this.slideHillOut ? 1 : 0;
+    if (this.hillExitProgress < hillTarget) {
+      this.hillExitProgress = Math.min(1, this.hillExitProgress + dt * 1.35);
+    } else if (this.hillExitProgress > hillTarget) {
+      this.hillExitProgress = Math.max(0, this.hillExitProgress - dt * 1.35);
+    }
+
+    const propsTarget = this.hideVillageProps ? 0 : 1;
+    if (this.villagePropsAlpha < propsTarget) {
+      this.villagePropsAlpha = Math.min(1, this.villagePropsAlpha + dt * 2.8);
+    } else if (this.villagePropsAlpha > propsTarget) {
+      this.villagePropsAlpha = Math.max(0, this.villagePropsAlpha - dt * 2.8);
+    }
+
+    if (!this.slideHillOut && this.runnerScrollSpeed > 0) {
+      this.runnerScrollSpeed = Math.max(0, this.runnerScrollSpeed - dt * 160);
+    }
+    if (this.runnerScrollSpeed > 0) {
+      this.runnerScroll += this.runnerScrollSpeed * dt;
+    }
+
     this.stepSnowflakes(dt);
     this.stepClouds(dt);
     this.stepSnowmen(dt);
@@ -579,6 +720,14 @@ export class SnowVillageSimulation {
   }
 
   private stepActivityDirector(dt: number): void {
+    if (
+      this.gameModeActive ||
+      this.villagers.some(
+        (v) => v.state === "exitOffscreen" || v.state === "enterFromEdge"
+      )
+    ) {
+      return;
+    }
     this.activityTimer -= dt;
     if (this.activityTimer > 0) return;
     this.activityTimer = this.rand(2.4, 4.2);
@@ -625,13 +774,18 @@ export class SnowVillageSimulation {
     const windJitter = Math.sin(this.time * 0.9) * 3.0;
     for (let i = 0; i < this.snowflakes.length; i += 1) {
       const f = this.snowflakes[i];
+      const runnerWind =
+        -this.runnerScrollSpeed *
+        (f.layer === 0 ? 0.25 : f.layer === 1 ? 0.5 : 0.8);
       f.y += f.vy * dt;
-      f.x += (f.vx + windJitter + Math.sin(this.time * 2 + f.phase) * 3.5) * dt;
+      f.x +=
+        (f.vx + runnerWind + windJitter + Math.sin(this.time * 2 + f.phase) * 3.5) *
+        dt;
 
       if (f.x < -2) f.x += m.vw + 4;
       if (f.x > m.vw + 2) f.x -= m.vw + 4;
 
-      const ground = getGroundY(this.clampX(f.x, 0), m);
+      const ground = this.getGroundYAt(f.x);
       if (f.y >= ground) {
         this.snowflakes[i] = this.createSnowflake(false);
       }
@@ -744,11 +898,15 @@ export class SnowVillageSimulation {
   private stepVillagers(dt: number): void {
     const m = this.metrics;
     for (const v of this.villagers) {
-      v.animTime += dt * 6;
+      const strideRate =
+        v.state === "exitOffscreen" || v.state === "enterFromEdge" ? 10 : 6;
+      v.animTime += dt * strideRate;
       if (v.cooldown > 0) v.cooldown -= dt;
 
       const groundY =
-        v.state === "sledRide" ? getGroundY(v.x, m) - 4 : getGroundY(v.x, m);
+        v.state === "sledRide"
+          ? this.getGroundYAt(v.x) - 4
+          : this.getGroundYAt(v.x);
       if (v.y < groundY || v.vy < 0) {
         v.vy += 130 * dt;
         v.y += v.vy * dt;
@@ -965,6 +1123,32 @@ export class SnowVillageSimulation {
         case "sledRide": {
           break;
         }
+
+        case "exitOffscreen": {
+          const dx = v.targetX - v.x;
+          const exitSpeed = Math.max(92, m.vw * 0.58);
+          if (Math.abs(dx) <= 2.5) {
+            v.x = v.targetX;
+          } else {
+            v.facing = dx > 0 ? 1 : -1;
+            v.x += v.facing * exitSpeed * dt;
+          }
+          break;
+        }
+
+        case "enterFromEdge": {
+          const dx = v.targetX - v.x;
+          const enterSpeed = Math.max(68, m.vw * 0.36);
+          if (Math.abs(dx) <= 3) {
+            v.x = this.clampX(v.targetX);
+            v.state = "idle";
+            v.stateTimer = this.rand(0.6, 1.8);
+          } else {
+            v.facing = dx > 0 ? 1 : -1;
+            v.x += v.facing * enterSpeed * dt;
+          }
+          break;
+        }
       }
     }
   }
@@ -1069,7 +1253,7 @@ export class SnowVillageSimulation {
       if (d.zoomiesTimer > 0) d.zoomiesTimer -= dt;
       if (d.cooldown > 0) d.cooldown -= dt;
 
-      const groundY = getGroundY(d.x, m);
+      const groundY = this.getGroundYAt(d.x);
       if (d.y < groundY || d.vy < 0) {
         d.vy += 150 * dt;
         d.y += d.vy * dt;
@@ -1081,21 +1265,28 @@ export class SnowVillageSimulation {
         d.y = groundY;
       }
 
-      if (this.sled.state === "riding" && d.zoomiesTimer <= 0) {
-        d.state = "chase";
-        d.targetX = this.sled.x - 14;
-        d.stateTimer = 0.5;
-      } else if (
-        this.hoverX !== null &&
-        this.hoverY !== null &&
-        this.hoverY >= groundY - 40 &&
-        Math.abs(this.hoverX - d.x) > 10 &&
-        d.zoomiesTimer <= 0 &&
-        d.state !== "dig"
-      ) {
-        d.targetX = this.clampX(this.hoverX);
-        d.state = Math.abs(d.targetX - d.x) > 40 ? "gallop" : "trot";
-        d.stateTimer = 0.8;
+      const transitioning =
+        d.state === "exitOffscreen" ||
+        d.state === "enterFromEdge" ||
+        (this.gameModeActive && !this.keepDogInGame);
+
+      if (!transitioning) {
+        if (this.sled.state === "riding" && d.zoomiesTimer <= 0) {
+          d.state = "chase";
+          d.targetX = this.sled.x - 14;
+          d.stateTimer = 0.5;
+        } else if (
+          this.hoverX !== null &&
+          this.hoverY !== null &&
+          this.hoverY >= groundY - 40 &&
+          Math.abs(this.hoverX - d.x) > 10 &&
+          d.zoomiesTimer <= 0 &&
+          d.state !== "dig"
+        ) {
+          d.targetX = this.clampX(this.hoverX);
+          d.state = Math.abs(d.targetX - d.x) > 40 ? "gallop" : "trot";
+          d.stateTimer = 0.8;
+        }
       }
 
       switch (d.state) {
@@ -1179,6 +1370,32 @@ export class SnowVillageSimulation {
                 width: 2,
               });
             }
+          }
+          break;
+        }
+
+        case "exitOffscreen": {
+          const dx = d.targetX - d.x;
+          const exitSpeed = Math.max(96, m.vw * 0.62);
+          if (Math.abs(dx) <= 2.5) {
+            d.x = d.targetX;
+          } else {
+            d.facing = dx > 0 ? 1 : -1;
+            d.x += d.facing * exitSpeed * dt;
+          }
+          break;
+        }
+
+        case "enterFromEdge": {
+          const dx = d.targetX - d.x;
+          const enterSpeed = Math.max(72, m.vw * 0.4);
+          if (Math.abs(dx) <= 3.5) {
+            d.x = this.clampX(d.targetX, 10);
+            d.state = "wag";
+            d.stateTimer = 0.8;
+          } else {
+            d.facing = dx > 0 ? 1 : -1;
+            d.x += d.facing * enterSpeed * dt;
           }
           break;
         }

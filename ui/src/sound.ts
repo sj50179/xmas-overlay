@@ -296,3 +296,172 @@ export function playSledLaunch(): void {
     // Ignore audio errors
   }
 }
+
+/** Rising combo chime on hitting a target in Snowball Target. */
+export function playGameHit(combo: number): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const scale = [523.25, 587.33, 659.25, 783.99, 880, 987.77, 1046.5];
+    const freq = scale[Math.min(scale.length - 1, Math.max(0, combo - 1))];
+    playBellTone(ctx, freq, 0, 0.16, 0.26);
+  } catch {
+    // Ignore audio errors
+  }
+}
+
+/** Snappy pixel jump sweep in Sled Runner. */
+export function playGameJump(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(260, now);
+    osc.frequency.exponentialRampToValueAtTime(600, now + 0.11);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.14);
+  } catch {
+    // Ignore audio errors
+  }
+}
+
+/** Bright collectible star/treasure ding. */
+export function playGameCollect(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    playBellTone(ctx, 880, 0, 0.13, 0.18);
+    playBellTone(ctx, 1318.5, 0.055, 0.15, 0.28);
+  } catch {
+    // Ignore audio errors
+  }
+}
+
+/** Soft low bonk when hitting an obstacle in Sled Runner. */
+export function playGameOuch(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(210, now);
+    osc.frequency.exponentialRampToValueAtTime(105, now + 0.16);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  } catch {
+    // Ignore audio errors
+  }
+}
+
+/** Celebratory 4-note fanfare on clearing or finishing a mini-game. */
+export function playGameWin(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    playBellTone(ctx, NOTE_FREQ.C5, 0.0, 0.15, 0.25);
+    playBellTone(ctx, NOTE_FREQ.E5, 0.09, 0.15, 0.25);
+    playBellTone(ctx, NOTE_FREQ.G5, 0.18, 0.16, 0.28);
+    playBellTone(ctx, NOTE_FREQ.C6, 0.28, 0.2, 0.52);
+  } catch {
+    // Ignore audio errors
+  }
+}
+
+/** Crisp retro countdown beep (3-2-1 low beep, GO! bright two-note launch). */
+export function playCountdownBeep(isGo: boolean): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    if (isGo) {
+      playBellTone(ctx, 880, 0, 0.16, 0.2);
+      playBellTone(ctx, 1174.66, 0.06, 0.18, 0.34);
+      return;
+    }
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(440, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  } catch {
+    // Ignore audio errors
+  }
+}
+
+/** Subtle sonar ping for Treasure Hunt hot/cold radar. */
+export function playRadarPing(closeness: number): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const t = Math.max(0, Math.min(1, closeness));
+    const freq = 660 + t * 580;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.06, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  } catch {
+    // Ignore audio errors
+  }
+}
+
+/** Muted thud when digging an empty spot in Treasure Hunt. */
+export function playDudDig(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.12);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  } catch {
+    // Ignore audio errors
+  }
+}

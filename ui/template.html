@@ -20,8 +20,21 @@
         <button type="button" class="pill-btn" id="btn-snow" title="눈 강도 전환">🌨️ 보통</button>
         <button type="button" class="pill-btn" id="btn-time" title="낮/밤 전환">🌙 밤</button>
         <button type="button" class="pill-btn is-active" id="btn-tree" title="트리 켜기/끄기">🎄 트리</button>
+        <button type="button" class="pill-btn" id="btn-game" title="미니게임 모드">🎮 게임</button>
         <button type="button" class="pill-btn pill-btn--lock overlay-only" id="btn-lock" title="클릭 투과 잠금">🔒 잠금</button>
       </nav>
+      <div class="game-picker" id="game-picker" hidden>
+        <button type="button" class="pill-btn" data-game="target">🎯 눈싸움 타깃</button>
+        <button type="button" class="pill-btn" data-game="runner">🛷 썰매 점프</button>
+        <button type="button" class="pill-btn" data-game="treasure">🐾 보물찾기</button>
+      </div>
+      <div class="game-hud" id="game-hud" hidden>
+        <span class="game-hud__title" id="game-title"></span>
+        <span class="game-hud__stat" id="game-stat"></span>
+        <span class="game-hud__best" id="game-best"></span>
+        <button type="button" class="pill-btn" id="btn-game-restart">↻ 다시</button>
+        <button type="button" class="pill-btn" id="btn-game-exit">✕ 종료</button>
+      </div>
       <div class="win-resize-grip" id="win-resize-grip" title="크기 조절" aria-hidden="true"></div>
     </main>
     <script>/*__INLINE_JS__*/</script>

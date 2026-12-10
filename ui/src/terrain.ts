@@ -35,17 +35,25 @@ export function computeMetrics(
 /**
  * Unrounded floating-point terrain Y for smooth slope physics.
  */
-export function getGroundYExact(x: number, m: SceneMetrics): number {
+export function getGroundYExact(
+  x: number,
+  m: SceneMetrics,
+  hillShiftX = 0,
+  scrollOffset = 0
+): number {
   const hillHeight = Math.min(24, Math.max(15, Math.round(m.vh * 0.2)));
-  const ripple = Math.sin(x * 0.08) * 0.95 + Math.cos(x * 0.19) * 0.45;
+  const hx = x + hillShiftX;
+  const ripple =
+    Math.sin((x + scrollOffset) * 0.08) * 0.95 +
+    Math.cos((x + scrollOffset) * 0.19) * 0.45;
 
-  if (x <= m.crestX) {
-    const edgeDrop = x < 6 ? (6 - x) * 0.65 : 0;
+  if (hx <= m.crestX) {
+    const edgeDrop = hx < 6 ? (6 - hx) * 0.65 : 0;
     return m.groundBaseY - hillHeight + edgeDrop + ripple * 0.35;
   }
 
-  if (x < m.slopeEndX) {
-    const t = (x - m.crestX) / (m.slopeEndX - m.crestX);
+  if (hx < m.slopeEndX) {
+    const t = (hx - m.crestX) / (m.slopeEndX - m.crestX);
     const ease = 0.5 * (1 + Math.cos(Math.PI * t));
     return m.groundBaseY - hillHeight * ease + ripple * 0.45;
   }
@@ -56,16 +64,26 @@ export function getGroundYExact(x: number, m: SceneMetrics): number {
 /**
  * Returns the rounded pixel Y coordinate of the snow surface at virtual X.
  */
-export function getGroundY(x: number, m: SceneMetrics): number {
-  return Math.round(getGroundYExact(x, m));
+export function getGroundY(
+  x: number,
+  m: SceneMetrics,
+  hillShiftX = 0,
+  scrollOffset = 0
+): number {
+  return Math.round(getGroundYExact(x, m, hillShiftX, scrollOffset));
 }
 
 /**
  * Returns signed slope dy/dx (positive means descending rightwards).
  */
-export function getSlope(x: number, m: SceneMetrics): number {
-  const y1 = getGroundYExact(x - 1, m);
-  const y2 = getGroundYExact(x + 1, m);
+export function getSlope(
+  x: number,
+  m: SceneMetrics,
+  hillShiftX = 0,
+  scrollOffset = 0
+): number {
+  const y1 = getGroundYExact(x - 1, m, hillShiftX, scrollOffset);
+  const y2 = getGroundYExact(x + 1, m, hillShiftX, scrollOffset);
   return (y2 - y1) * 0.5;
 }
 
@@ -74,7 +92,9 @@ export function renderTerrain(
   m: SceneMetrics,
   palette: ScenePalette,
   footprints: Footprint[],
-  overlayMode = false
+  overlayMode = false,
+  hillShiftX = 0,
+  scrollOffset = 0
 ): void {
   const { vw, vh } = m;
   const barTop = m.groundBaseY + 3;
@@ -99,8 +119,9 @@ export function renderTerrain(
 
   // Organic multi-tone pixel snow ridge resting along the top
   const maxX = vw - 2;
+  const scrollPx = Math.floor(scrollOffset);
   for (let x = 2; x < maxX; x += 1) {
-    const gy = getGroundY(x, m);
+    const gy = getGroundY(x, m, hillShiftX, scrollOffset);
     const ridgeDepth = overlayMode
       ? Math.max(4, Math.min(vh - gy, m.groundBaseY - gy + 4))
       : Math.max(4, barTop - gy + 3);
@@ -120,6 +141,17 @@ export function renderTerrain(
     // Crisp bright white top snow crust
     ctx.fillStyle = palette.snowHighlight;
     ctx.fillRect(x, gy, 1, 1);
+
+    if (scrollOffset > 0) {
+      const worldX = x + scrollPx;
+      if (worldX % 18 === 0) {
+        ctx.fillStyle = palette.snowHighlight;
+        ctx.fillRect(x, gy + 1, 1, 1);
+      } else if (worldX % 27 === 9 && ridgeDepth > 3) {
+        ctx.fillStyle = palette.snowDeep;
+        ctx.fillRect(x, gy + 2, 1, 1);
+      }
+    }
 
     if (x === 2 || x === maxX - 1) {
       ctx.fillStyle = palette.snowShadow;

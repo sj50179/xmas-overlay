@@ -31,7 +31,9 @@ export type VillagerState =
   | "cheer"
   | "fetchSled"
   | "pullSled"
-  | "sledRide";
+  | "sledRide"
+  | "exitOffscreen"
+  | "enterFromEdge";
 
 export interface Villager {
   id: number;
@@ -95,7 +97,9 @@ export type DogState =
   | "gallop"
   | "jump"
   | "dig"
-  | "chase";
+  | "chase"
+  | "exitOffscreen"
+  | "enterFromEdge";
 
 export interface Dog {
   id: number;

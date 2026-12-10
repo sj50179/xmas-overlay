@@ -4,6 +4,7 @@ import {
   applyHostStyleVariables,
   type McpUiHostContext,
 } from "@modelcontextprotocol/ext-apps";
+import { type GameKind, MiniGameController } from "./games";
 import { resolvePalette } from "./palette";
 import { SnowVillageRenderer } from "./renderer";
 import { SnowVillageSimulation } from "./simulation";
@@ -122,8 +123,19 @@ function main(): void {
   const btnSnow = document.getElementById("btn-snow") as HTMLButtonElement;
   const btnTime = document.getElementById("btn-time") as HTMLButtonElement;
   const btnTree = document.getElementById("btn-tree") as HTMLButtonElement;
+  const btnGame = document.getElementById("btn-game") as HTMLButtonElement;
   const btnLock = document.getElementById("btn-lock") as HTMLButtonElement;
   const btnClose = document.getElementById("btn-close") as HTMLButtonElement | null;
+  const gamePicker = document.getElementById("game-picker") as HTMLElement;
+  const gameHud = document.getElementById("game-hud") as HTMLElement;
+  const gameTitle = document.getElementById("game-title") as HTMLElement;
+  const gameStat = document.getElementById("game-stat") as HTMLElement;
+  const gameBest = document.getElementById("game-best") as HTMLElement;
+  const btnGameRestart = document.getElementById("btn-game-restart") as HTMLButtonElement;
+  const btnGameExit = document.getElementById("btn-game-exit") as HTMLButtonElement;
+  const gameButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-game]")
+  );
   const winResizeGrip = document.getElementById("win-resize-grip") as HTMLElement | null;
   const eventButtons = Array.from(
     document.querySelectorAll<HTMLButtonElement>("[data-event]")
@@ -182,6 +194,7 @@ function main(): void {
 
   const sim = new SnowVillageSimulation(initialMetrics, settings);
   const renderer = new SnowVillageRenderer();
+  const game = new MiniGameController();
 
   const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   sim.reducedMotion = Boolean(motionQuery?.matches);
@@ -230,7 +243,7 @@ function main(): void {
   }
 
   // --- MCP Apps SDK Setup (skipped in transparent desktop overlay mode) ---
-  const app = new App({ name: "Agy Xmas — Snow Village", version: "1.0.0" }, {});
+  const app = new App({ name: "Agy Xmas — Snow Village", version: "1.1.0" }, {});
   let mcpConnected = false;
 
   function applyHostCtx(ctx?: McpUiHostContext): void {
@@ -382,8 +395,85 @@ function main(): void {
     applySettings({ showTree: !settings.showTree }, true);
   });
 
+  function syncGameHud(): void {
+    const snap = game.getHudSnapshot();
+    btnGame.classList.toggle("is-active", snap.active);
+    gameHud.hidden = !snap.active;
+    if (!snap.active) return;
+
+    gameTitle.textContent = snap.title;
+    if (snap.finished) {
+      gameStat.textContent = snap.summary;
+      gameBest.textContent = "";
+    } else if (snap.kind === "target") {
+      const comboText = snap.combo > 1 ? ` · ${snap.combo}콤보` : "";
+      const tag = snap.statusTag ? `${snap.statusTag} · ` : "";
+      gameStat.textContent = `${tag}${snap.score}점${comboText} · ${snap.timeLeft}s`;
+      gameBest.textContent = `최고 ${snap.bestScore}`;
+    } else if (snap.kind === "runner") {
+      const hearts = "♥".repeat(Math.max(0, snap.lives));
+      const tag = snap.statusTag ? `${snap.statusTag} · ` : "";
+      gameStat.textContent = `${tag}${hearts} · ${snap.score}점`;
+      gameBest.textContent = `최고 ${snap.bestScore}`;
+    } else if (snap.kind === "treasure") {
+      const tag = snap.statusTag ? `${snap.statusTag} · ` : "";
+      gameStat.textContent = `${tag}보물 ${snap.foundCount}/${snap.totalCount} · ${snap.timeLeft}s`;
+      gameBest.textContent = `최고 ${snap.bestScore}`;
+    }
+  }
+
+  function startGame(kind: GameKind): void {
+    gamePicker.hidden = true;
+    if (kind === "none") {
+      game.stop();
+      sim.exitGameMode();
+    } else {
+      sim.enterGameMode(kind);
+      game.start(kind, sim);
+    }
+    syncGameHud();
+  }
+
+  btnGame.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (game.kind !== "none" && gamePicker.hidden) {
+      gamePicker.hidden = false;
+    } else {
+      gamePicker.hidden = !gamePicker.hidden;
+    }
+  });
+
+  for (const gb of gameButtons) {
+    gb.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const kind = gb.dataset.game as GameKind | undefined;
+      if (kind) {
+        startGame(kind);
+      }
+    });
+  }
+
+  btnGameRestart.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (game.kind !== "none") {
+      startGame(game.kind);
+    }
+  });
+
+  btnGameExit.addEventListener("click", (e) => {
+    e.stopPropagation();
+    startGame("none");
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (game.handleKeyDown(e.key)) {
+      e.preventDefault();
+    }
+  });
+
   btnLock.addEventListener("click", (e) => {
     e.stopPropagation();
+    gamePicker.hidden = true;
     document.documentElement.classList.add("is-locked");
     postOverlayMessage({ action: "lock" });
   });
@@ -403,13 +493,22 @@ function main(): void {
   canvas.addEventListener("pointermove", (e) => {
     const [vx, vy] = toVirtualCoords(e.clientX, e.clientY);
     sim.setHover(vx, vy);
+    game.setHover(vx, vy);
   });
 
   canvas.addEventListener("pointerleave", () => {
     sim.setHover(null, null);
+    game.setHover(null, null);
   });
 
   function handleVirtualClick(vx: number, vy: number): void {
+    if (game.kind !== "none") {
+      gamePicker.hidden = true;
+      game.handleClick(vx, vy, sim);
+      syncGameHud();
+      return;
+    }
+
     const hit = sim.handleClick(vx, vy);
     switch (hit) {
       case "snowman": {
@@ -461,11 +560,20 @@ function main(): void {
 
   // --- Render Loop ---
   let lastTs = performance.now();
+  let hudTick = 0;
   function frame(now: number): void {
     const dt = (now - lastTs) / 1000;
     lastTs = now;
     sim.step(dt);
-    renderer.render(canvas, sim, palette, sprites, overlayMode);
+    if (game.kind !== "none") {
+      game.step(Math.min(0.05, Math.max(0.001, dt)), sim);
+      hudTick += dt;
+      if (hudTick >= 0.1) {
+        hudTick = 0;
+        syncGameHud();
+      }
+    }
+    renderer.render(canvas, sim, palette, sprites, overlayMode, game);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

@@ -110,6 +110,17 @@ export interface SpriteBank {
     note: PixelSprite;
     exclaim: PixelSprite;
   };
+  game: {
+    giftBox: PixelSprite;
+    goldenBell: PixelSprite;
+    starItem: PixelSprite;
+    stump: PixelSprite;
+    snowPile: PixelSprite;
+    ornament: PixelSprite;
+    coalDecoy: PixelSprite;
+    miniPine: PixelSprite;
+    signpost: PixelSprite;
+  };
 }
 
 // ============================================================================
@@ -1024,6 +1035,135 @@ const CLOUD_SMALL_SPRITE = [
   ".BBBBBBBBBBBBBBBB.",
 ];
 
+// ============================================================================
+// Mini-Game Sprites
+// ============================================================================
+const GIFT_BOX_SPRITE = [
+  "..OO..OO..",
+  ".OYYOOYYO.",
+  "OOOOOOOOOO",
+  "ORRYGGYRRO",
+  "OOOOOOOOOO",
+  ".ORYGGYRO.",
+  ".ORYGGYRO.",
+  ".ORYGGYRO.",
+  ".ORRRRRRO.",
+  ".OOOOOOOO.",
+];
+
+const GOLDEN_BELL_SPRITE = [
+  "....OO....",
+  "...OYYO...",
+  "..OYWWYO..",
+  "..OYYYYO..",
+  ".OYYYYYYO.",
+  ".OYYYYYYO.",
+  "OYYYYYYYYO",
+  "OOOOOOOOOO",
+  "....YY....",
+  "....OO....",
+];
+
+const STAR_ITEM_SPRITE = [
+  "....O....",
+  "...OWO...",
+  ".OOYYYOO.",
+  "OWYYYYYYO",
+  ".OYYYYYO.",
+  "..OYYYO..",
+  ".OYYOYYO.",
+  ".OO...OO.",
+  ".........",
+];
+
+const STUMP_SPRITE = [
+  "..OOOOOOOO..",
+  ".OWWWWWWWWO.",
+  ".OWWMMMMWWO.",
+  "..OOTTTTOO..",
+  "..OTTDTTTO..",
+  "..OTTDTTTO..",
+  ".OTTTDDTTTO.",
+  "OTTTTDDTTTTO",
+  "OOOOOOOOOOOO",
+  "............",
+];
+
+const SNOW_PILE_SPRITE = [
+  "....OOOOOO....",
+  "..OOWWWWWWO...",
+  ".OWWWWWWWWMO..",
+  "OWWWWWWWWWBBO.",
+  "OMMMMMBBBBBBBO",
+  "OOOOOOOOOOOOOO",
+];
+
+const ORNAMENT_SPRITE = [
+  "...OOO...",
+  "...OYO...",
+  "..OOOOO..",
+  ".ORWWWRRO".slice(0, 9),
+  "ORWWRRRRO",
+  "ORRRRRRRO",
+  ".ORRRRRO.",
+  "..OOOOO..",
+];
+
+const COAL_DECOY_SPRITE = [
+  "....YY....",
+  "...ORRO...",
+  "..OKKKKO..",
+  ".OKKKKKKO.",
+  "OKKREERKOO",
+  "OKKKKKKKKO",
+  "OKDKKKKDKO",
+  ".OKDDDDKO.",
+  "..OOOOOO..",
+  "..........",
+];
+
+const MINI_PINE_SPRITE = [
+  "......OO......",
+  ".....OWWO.....",
+  "....OWGGWO....",
+  "....OGLLGO....",
+  "...OWGGGGWO...",
+  "...OGGGGGGO...",
+  "..OWGGLLGGWO..",
+  "..OGGGGGGGGO..",
+  ".OWGGGGGGGGWO.",
+  ".OGPPGGGGPPGO.",
+  "..OWGGGGGGWO..",
+  ".OWGLLGGLLGWO.",
+  ".OGGGGGGGGGGO.",
+  "OWGGGGGGGGGGWO",
+  "OGPPPGGGGPPPGO",
+  "OOOOOOOOOOOOOO",
+  ".....OTTO.....",
+  ".....OTDO.....",
+  ".....OTDO.....",
+  ".....OOOO.....",
+];
+
+const SIGNPOST_SPRITE = [
+  ".....OO.....",
+  "....OWWO....",
+  "..OOOOOO....",
+  ".OWWWWWWO...",
+  "OOTTTTTTTOO.",
+  "OTTRRRRTTTOO",
+  "OOTTTTTTTOO.",
+  "..OOOOOTOOO.",
+  ".....OTDO...",
+  ".....OTDO...",
+  ".....OTDO...",
+  ".....OTDO...",
+  ".....OTDO...",
+  "....OOTDOO..",
+  "...OWWWWWWO.",
+  "...OOOOOOOO.",
+];
+
 export function buildSpriteBank(palette: ScenePalette): SpriteBank {
   const villagers = palette.villagers.map((vp, idx) => {
     const cm = villagerColors(vp, palette.outline);
@@ -1211,6 +1351,68 @@ export function buildSpriteBank(palette: ScenePalette): SpriteBank {
     }),
   };
 
+  const game = {
+    giftBox: compileMatrix("game.giftBox", GIFT_BOX_SPRITE, {
+      O: palette.outline,
+      R: "#e11d48",
+      Y: "#fde047",
+      G: "#f59e0b",
+    }),
+    goldenBell: compileMatrix("game.goldenBell", GOLDEN_BELL_SPRITE, {
+      O: palette.outline,
+      W: "#fffbeb",
+      Y: "#facc15",
+    }),
+    starItem: compileMatrix("game.starItem", STAR_ITEM_SPRITE, {
+      O: palette.outline,
+      W: "#ffffff",
+      Y: "#fde047",
+    }),
+    stump: compileMatrix("game.stump", STUMP_SPRITE, {
+      O: palette.outline,
+      W: "#ffffff",
+      M: "#dbeafe",
+      T: palette.wood,
+      D: palette.woodDark,
+    }),
+    snowPile: compileMatrix("game.snowPile", SNOW_PILE_SPRITE, {
+      O: palette.outline,
+      W: "#ffffff",
+      M: "#e2eeff",
+      B: "#bfd7f8",
+    }),
+    ornament: compileMatrix("game.ornament", ORNAMENT_SPRITE, {
+      O: palette.outline,
+      W: "#ffffff",
+      Y: "#fde047",
+      R: "#f43f5e",
+    }),
+    coalDecoy: compileMatrix("game.coalDecoy", COAL_DECOY_SPRITE, {
+      O: "#090d16",
+      K: "#334155",
+      D: "#1e293b",
+      R: "#ef4444",
+      E: "#fca5a5",
+      Y: "#fb923c",
+    }),
+    miniPine: compileMatrix("game.miniPine", MINI_PINE_SPRITE, {
+      O: palette.outline,
+      W: palette.snowHighlight,
+      L: palette.pineLight,
+      G: palette.pineMid,
+      P: palette.pineDark,
+      T: palette.trunk,
+      D: palette.woodDark,
+    }),
+    signpost: compileMatrix("game.signpost", SIGNPOST_SPRITE, {
+      O: palette.outline,
+      W: palette.snowHighlight,
+      T: palette.wood,
+      D: palette.woodDark,
+      R: "#ef4444",
+    }),
+  };
+
   return {
     villagers,
     dog,
@@ -1224,6 +1426,7 @@ export function buildSpriteBank(palette: ScenePalette): SpriteBank {
     snowmanStages,
     snowmanHats,
     icons,
+    game,
   };
 }
 

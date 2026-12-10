@@ -1,3 +1,4 @@
+import type { MiniGameController } from "./games";
 import type { ScenePalette } from "./palette";
 import type { SnowVillageSimulation } from "./simulation";
 import { drawSprite, type PixelSprite, type SpriteBank } from "./sprites";
@@ -18,7 +19,8 @@ export class SnowVillageRenderer {
     sim: SnowVillageSimulation,
     palette: ScenePalette,
     sprites: SpriteBank,
-    overlayMode = false
+    overlayMode = false,
+    game?: MiniGameController
   ): void {
     const { vw, vh, scale } = sim.metrics;
     if (this.buffer.width !== vw || this.buffer.height !== vh) {
@@ -28,6 +30,10 @@ export class SnowVillageRenderer {
 
     const ctx = this.bctx;
     ctx.imageSmoothingEnabled = false;
+
+    const hillEase = sim.getHillEase();
+    const hillShiftX = sim.getHillShiftX();
+    const villageShiftX = Math.round(hillEase * (vw + 36));
 
     if (overlayMode) {
       // Transparent background so Antigravity shows directly behind the village
@@ -39,40 +45,69 @@ export class SnowVillageRenderer {
       // 2. Back-layer snowflakes (behind horizon trees & characters)
       this.renderSnowLayer(ctx, sim, 0);
 
-      // 3. Distant pixel pine silhouette horizon
-      this.renderHorizonPines(ctx, sim, palette);
+      // 3. Distant pixel pine silhouette horizon (fades out as runner forest slides in)
+      if (hillEase < 0.98) {
+        ctx.globalAlpha = 1 - hillEase;
+        this.renderHorizonPines(ctx, sim, palette);
+        ctx.globalAlpha = 1;
+      }
     }
 
     // 4. Celestial sky objects (Moon + twinkling stars at Night; Sun + drifting clouds by Day)
     this.renderCelestial(ctx, sim, palette, sprites);
 
-    // 5. Optional Lantern & Christmas Tree on the snow ridge
+    // 4b. Runner parallax scrolling forest behind snow ridge
+    if (game) {
+      game.renderBackdrop(ctx, sim, palette, sprites, overlayMode);
+    }
+
+    // 5. Optional Lantern & Christmas Tree on the snow ridge (slide off during runner)
     if (sim.settings.showLantern) {
-      this.renderLantern(ctx, sim, palette, sprites);
+      this.renderLantern(ctx, sim, palette, sprites, villageShiftX);
     }
     if (sim.settings.showTree) {
-      this.renderTree(ctx, sim, palette, sprites);
+      this.renderTree(ctx, sim, palette, sprites, villageShiftX);
     }
 
-    // 5. Snow-capped ridge + (if plugin mode) dark composer-bar silhouette + footprints
-    renderTerrain(ctx, sim.metrics, palette, sim.footprints, overlayMode);
+    // 5b. Snow-capped ridge + (if plugin mode) dark composer-bar silhouette + footprints
+    renderTerrain(
+      ctx,
+      sim.metrics,
+      palette,
+      sim.footprints,
+      overlayMode,
+      hillShiftX,
+      sim.runnerScroll
+    );
 
-    // 6. Snowmen (with progressive stages, scarves, carrot noses, hats)
-    for (const sm of sim.snowmen) {
-      this.renderSnowman(ctx, sim, sm, sprites);
+    // 6-7. Snowmen & village sled (fade out during Target / Sled Runner)
+    if (sim.villagePropsAlpha > 0.04) {
+      for (const sm of sim.snowmen) {
+        this.renderSnowman(ctx, sim, sm, sprites);
+      }
+
+      ctx.globalAlpha = Math.max(0, Math.min(1, sim.villagePropsAlpha));
+      drawSprite(ctx, sprites.sled, sim.sled.x, sim.sled.y + 1, sim.sled.facing);
+      ctx.globalAlpha = 1;
     }
 
-    // 7. Sled
-    drawSprite(ctx, sprites.sled, sim.sled.x, sim.sled.y + 1, sim.sled.facing);
-
-    // 8. Chibi Villagers
+    // 8. Chibi Villagers (still rendered while running offscreen or walking back in)
     for (const v of sim.villagers) {
-      this.renderVillager(ctx, sim, v, palette, sprites);
+      if (v.x >= -16 && v.x <= vw + 16) {
+        this.renderVillager(ctx, sim, v, palette, sprites);
+      }
     }
 
     // 9. Chibi Playful Dog(s)
     for (const d of sim.dogs) {
-      this.renderDog(ctx, d, sprites);
+      if (d.x >= -16 && d.x <= vw + 16) {
+        this.renderDog(ctx, d, sprites);
+      }
+    }
+
+    // 9b. Active Mini-Game Entities
+    if (game && game.kind !== "none") {
+      game.render(ctx, sim, sprites);
     }
 
     // 10. Flying snowballs, particles, floating pixel bubbles
@@ -98,7 +133,9 @@ export class SnowVillageRenderer {
     }
     dctx.imageSmoothingEnabled = false;
     dctx.clearRect(0, 0, dw, dh);
-    dctx.drawImage(this.buffer, 0, 0, vw, vh, 0, 0, dw, dh);
+    const sx = game?.shakeX ?? 0;
+    const sy = game?.shakeY ?? 0;
+    dctx.drawImage(this.buffer, 0, 0, vw, vh, sx, sy, dw, dh);
   }
 
   private renderSky(
@@ -216,10 +253,12 @@ export class SnowVillageRenderer {
     ctx: CanvasRenderingContext2D,
     sim: SnowVillageSimulation,
     palette: ScenePalette,
-    sprites: SpriteBank
+    sprites: SpriteBank,
+    shiftX = 0
   ): void {
-    const lx = sim.metrics.lanternX;
-    const ly = getGroundY(lx, sim.metrics);
+    const lx = sim.metrics.lanternX - shiftX;
+    if (lx < -28) return;
+    const ly = sim.getGroundYAt(lx);
 
     if (palette.timeOfDay === "night") {
       const flicker = 0.24 + Math.sin(sim.time * 4.3) * 0.04;
@@ -234,10 +273,12 @@ export class SnowVillageRenderer {
     ctx: CanvasRenderingContext2D,
     sim: SnowVillageSimulation,
     palette: ScenePalette,
-    sprites: SpriteBank
+    sprites: SpriteBank,
+    shiftX = 0
   ): void {
-    const tx = sim.metrics.treeX;
-    const ty = getGroundY(tx, sim.metrics);
+    const tx = sim.metrics.treeX - shiftX;
+    if (tx < -28) return;
+    const ty = sim.getGroundYAt(tx);
     const boost = Math.min(1, sim.treeGlowTimer / 1.2);
 
     if (palette.timeOfDay === "night" || boost > 0) {
@@ -296,8 +337,8 @@ export class SnowVillageRenderer {
     sprites: SpriteBank
   ): void {
     if (sm.stage <= 0) return;
-    const gy = getGroundY(sm.x, sim.metrics);
-    ctx.globalAlpha = Math.max(0, Math.min(1, sm.alpha));
+    const gy = sim.getGroundYAt(sm.x);
+    ctx.globalAlpha = Math.max(0, Math.min(1, sm.alpha * sim.villagePropsAlpha));
 
     const stageSprite =
       sm.stage === 1
@@ -345,6 +386,8 @@ export class SnowVillageRenderer {
     switch (v.state) {
       case "walk":
       case "fetchSled":
+      case "exitOffscreen":
+      case "enterFromEdge":
         sprite = bank.walk[f4];
         break;
       case "rollSnowball":
@@ -425,7 +468,9 @@ export class SnowVillageRenderer {
     } else if (
       d.state === "trot" ||
       d.state === "gallop" ||
-      d.state === "chase"
+      d.state === "chase" ||
+      d.state === "exitOffscreen" ||
+      d.state === "enterFromEdge"
     ) {
       sprite = sprites.dog.run[f4];
     } else {

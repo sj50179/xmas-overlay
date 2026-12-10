@@ -255,6 +255,69 @@ html.is-overlay.is-win:not(.is-locked) .hint-badge:active {
   cursor: grabbing;
 }
 
+.game-picker {
+  position: absolute;
+  top: 44px;
+  right: 10px;
+  display: flex;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(15, 20, 29, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 8;
+}
+
+.game-picker[hidden],
+.game-hud[hidden] {
+  display: none !important;
+}
+
+.game-hud {
+  position: absolute;
+  top: 38px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(15, 20, 29, 0.84);
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #f1f5f9;
+  font-size: 10.5px;
+  z-index: 7;
+}
+
+html.is-overlay .game-hud {
+  top: 35px;
+  padding: 2px 8px;
+}
+
+.game-hud__title {
+  font-weight: 700;
+  color: #fde047;
+}
+
+.game-hud__stat {
+  font-variant-numeric: tabular-nums;
+  color: #e0f2fe;
+}
+
+.game-hud__best {
+  color: #94a3b8;
+  font-size: 10.5px;
+}
+
+html.is-overlay.is-locked .game-picker,
+html.is-overlay.is-locked .game-hud {
+  display: none !important;
+}
+
 @media (max-width: 520px) {
   .hint-badge {
     display: none;
