@@ -243,7 +243,7 @@ function main(): void {
   }
 
   // --- MCP Apps SDK Setup (skipped in transparent desktop overlay mode) ---
-  const app = new App({ name: "Agy Xmas — Snow Village", version: "1.1.0" }, {});
+  const app = new App({ name: "Agy Xmas — Snow Village", version: "1.1.1" }, {});
   let mcpConnected = false;
 
   function applyHostCtx(ctx?: McpUiHostContext): void {

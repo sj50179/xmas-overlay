@@ -271,7 +271,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         if let raw = UserDefaults.standard.string(forKey: frameDefaultsKey) {
             let parsed = NSRectFromString(raw)
             if parsed.width >= 360 && parsed.height >= 110 {
-                return parsed
+                let isVisibleOnAnyScreen = NSScreen.screens.contains { screen in
+                    let inter = screen.visibleFrame.intersection(parsed)
+                    return inter.width >= 100 && inter.height >= 60
+                }
+                if isVisibleOnAnyScreen {
+                    return parsed
+                }
             }
         }
         return defaultFrame()
