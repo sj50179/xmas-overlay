@@ -4,6 +4,8 @@
 
 원래는 **Antigravity** 채팅창 위 눈 효과에 맞춰 만들어 보았지만, 만들다 보니 특정 앱에 묶이지 않고 **macOS와 Windows의 어떤 창·에디터·브라우저·바탕화면 위에서도 쓸 수 있는 범용 위젯**이 되었습니다. (Antigravity 플러그인 위젯 모드도 함께 지원합니다.)
 
+![XmasOverlay Preview](assets/preview.png)
+
 ---
 
 ## 다운로드 및 실행
