@@ -65,3 +65,9 @@ npm run build:all   # 아이콘 + UI + macOS XmasOverlay.app + Windows 리소스
 npm run build:win   # Windows XmasOverlay.exe 크로스 컴파일
 npm run test:mcp    # MCP 서버 스모크 테스트
 ```
+
+---
+
+## License
+
+[MIT](LICENSE) © sj50179
