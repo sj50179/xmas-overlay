@@ -1,0 +1,69 @@
+name: Release XmasOverlay
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build:all
+      - run: ditto -c -k --sequesterRsrc --keepParent dist/XmasOverlay.app XmasOverlay-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XmasOverlay-macOS
+          path: XmasOverlay-macOS.zip
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - run: npm ci
+      - run: npm run build:icons
+      - run: npm run build:ui
+      - run: npm run sync:win
+      - run: npm run build:win
+      - run: node scripts/build-win.mjs --standalone
+      - shell: pwsh
+        run: |
+          Compress-Archive -Path dist/win-x64/XmasOverlay.exe -DestinationPath XmasOverlay-Windows.zip
+          Compress-Archive -Path dist/win-x64-standalone/XmasOverlay.exe -DestinationPath XmasOverlay-Windows-standalone.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XmasOverlay-Windows
+          path: |
+            XmasOverlay-Windows.zip
+            XmasOverlay-Windows-standalone.zip
+
+  release:
+    needs: [build-macos, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            XmasOverlay-macOS.zip
+            XmasOverlay-Windows.zip
+            XmasOverlay-Windows-standalone.zip

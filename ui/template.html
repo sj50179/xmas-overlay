@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agy Xmas — Snow Village</title>
+    <style>/*__INLINE_CSS__*/</style>
+  </head>
+  <body>
+    <main class="stage" id="stage">
+      <canvas id="village-canvas" aria-label="Winter pixel-art snow village"></canvas>
+      <button type="button" class="close-btn overlay-only" id="btn-close" title="오버레이 종료" aria-label="오버레이 종료">✕</button>
+      <div class="hint-badge" id="hint-badge">클릭: 눈덩이 · 강아지 · 눈사람 · 썰매</div>
+      <nav class="toolbar" aria-label="Snow Village Controls">
+        <button type="button" class="pill-btn" data-event="snowman" title="새 눈사람 만들기">⛄ 눈사람</button>
+        <button type="button" class="pill-btn" data-event="snowball_fight" title="눈싸움 시작">❄️ 눈싸움</button>
+        <button type="button" class="pill-btn" data-event="sled" title="썰매 타기">🛷 썰매</button>
+        <button type="button" class="pill-btn" data-event="dog_zoomies" title="강아지 뛰놀기">🐶 강아지</button>
+        <span class="pill-sep" aria-hidden="true"></span>
+        <button type="button" class="pill-btn" id="btn-snow" title="눈 강도 전환">🌨️ 보통</button>
+        <button type="button" class="pill-btn" id="btn-time" title="낮/밤 전환">🌙 밤</button>
+        <button type="button" class="pill-btn is-active" id="btn-tree" title="트리 켜기/끄기">🎄 트리</button>
+        <button type="button" class="pill-btn pill-btn--lock overlay-only" id="btn-lock" title="클릭 투과 잠금">🔒 잠금</button>
+      </nav>
+      <div class="win-resize-grip" id="win-resize-grip" title="크기 조절" aria-hidden="true"></div>
+    </main>
+    <script>/*__INLINE_JS__*/</script>
+  </body>
+</html>

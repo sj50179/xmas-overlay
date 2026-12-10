@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "snow_village": {
+      "command": "bash",
+      "args": [
+        "${PLUGIN_ROOT}/bin/agy-xmas-server",
+        "--data-dir=${PLUGIN_DATA}",
+        "--html-path=${PLUGIN_ROOT}/dist/snow-village.html"
+      ]
+    }
+  }
+}

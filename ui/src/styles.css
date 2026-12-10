@@ -1,0 +1,272 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  overflow: hidden;
+  background: var(--color-background-primary, #1e222a);
+  color: var(--color-text-primary, #f1f5f9);
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1e222a;
+  overflow: hidden;
+}
+
+#village-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: pointer;
+}
+
+.toolbar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(20, 24, 32, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0.76;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  max-width: calc(100% - 20px);
+}
+
+.stage:hover .toolbar,
+.toolbar:focus-within {
+  opacity: 1;
+}
+
+.pill-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 5px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.pill-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.pill-btn:active {
+  transform: translateY(1px);
+}
+
+.pill-btn.is-active {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(125, 211, 252, 0.45);
+  color: #e0f2fe;
+}
+
+.pill-btn--day {
+  background: rgba(250, 204, 21, 0.22);
+  border-color: rgba(253, 224, 71, 0.45);
+  color: #fef9c3;
+}
+
+.pill-btn--day:hover {
+  background: rgba(250, 204, 21, 0.34);
+  color: #ffffff;
+}
+
+.pill-btn--lock {
+  background: rgba(244, 63, 94, 0.2);
+  border-color: rgba(251, 113, 133, 0.4);
+  color: #ffe4e6;
+}
+
+.pill-btn--lock:hover {
+  background: rgba(244, 63, 94, 0.35);
+}
+
+.overlay-only {
+  display: none;
+}
+
+.pill-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 3px 2px;
+  background: rgba(148, 163, 184, 0.24);
+}
+
+.hint-badge {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(20, 24, 32, 0.56);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  font-size: 10.5px;
+  line-height: 1.2;
+  pointer-events: none;
+  opacity: 0.78;
+  transition: opacity 0.25s ease;
+}
+
+.stage:hover .hint-badge {
+  opacity: 0.96;
+}
+
+/* --- Transparent Desktop Overlay Mode --- */
+html.is-overlay,
+html.is-overlay body,
+html.is-overlay .stage {
+  background: transparent !important;
+  min-height: 0 !important;
+}
+
+html.is-overlay .overlay-only {
+  display: inline-flex;
+}
+
+html.is-overlay:not(.is-locked) .stage {
+  border: 1.5px dashed rgba(147, 197, 253, 0.5);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.12) !important;
+}
+
+html.is-overlay:not(.is-locked) .toolbar {
+  opacity: 0.94;
+}
+
+html.is-overlay:not(.is-locked) .hint-badge {
+  left: 36px;
+}
+
+.close-btn {
+  display: none;
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(20, 24, 32, 0.72);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 6;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.close-btn:hover {
+  background: rgba(239, 68, 68, 0.85);
+  border-color: rgba(252, 165, 165, 0.85);
+  color: #ffffff;
+}
+
+html.is-overlay:not(.is-locked) .close-btn {
+  display: inline-flex;
+}
+
+html.is-overlay.is-locked .toolbar,
+html.is-overlay.is-locked .hint-badge,
+html.is-overlay.is-locked .close-btn {
+  display: none !important;
+}
+
+html.is-overlay.is-locked #village-canvas {
+  cursor: default;
+}
+
+.win-resize-grip {
+  display: none;
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 20px;
+  height: 20px;
+  cursor: nwse-resize;
+  z-index: 5;
+  background: linear-gradient(
+    135deg,
+    transparent 45%,
+    rgba(226, 232, 240, 0.55) 45%,
+    rgba(226, 232, 240, 0.55) 53%,
+    transparent 53%,
+    transparent 68%,
+    rgba(226, 232, 240, 0.55) 68%,
+    rgba(226, 232, 240, 0.55) 76%,
+    transparent 76%
+  );
+  border-radius: 0 0 10px 0;
+}
+
+html.is-overlay.is-win:not(.is-locked) .win-resize-grip {
+  display: block;
+}
+
+html.is-overlay.is-win:not(.is-locked) .hint-badge {
+  pointer-events: auto;
+  cursor: grab;
+}
+
+html.is-overlay.is-win:not(.is-locked) .hint-badge:active {
+  cursor: grabbing;
+}
+
+@media (max-width: 520px) {
+  .hint-badge {
+    display: none;
+  }
+  .toolbar {
+    top: 8px;
+    right: 8px;
+    padding: 3px 5px;
+    gap: 2px;
+  }
+  .pill-btn {
+    padding: 4px 6px;
+    font-size: 10.5px;
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "agy-xmas",
+  "displayName": "Agy Xmas — Snow Village",
+  "version": "1.0.0",
+  "description": "Pixel-art winter snow village widget for Antigravity: watch pixel villagers build snowmen, have snowball fights, ride sleds, and play with dogs on a snowy ridge.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "눈 마을 픽셀아트 위젯 열어줘",
+    "눈싸움 시작해서 겨울 마을 보여줘",
+    "폭설 모드로 눈 마을 켜줘"
+  ]
+}

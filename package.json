@@ -1,0 +1,28 @@
+{
+  "name": "agy-xmas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pixel-art winter snow village MCP App plugin for Antigravity",
+  "scripts": {
+    "build:icons": "node scripts/build-icons.mjs",
+    "build:ui": "node scripts/build-ui.mjs",
+    "build:overlay": "node scripts/build-overlay.mjs",
+    "build:win": "node scripts/build-win.mjs",
+    "sync:win": "node scripts/sync-win-assets.mjs",
+    "build": "npm run build:ui",
+    "build:all": "npm run build:icons && npm run build:ui && npm run build:overlay && npm run sync:win",
+    "overlay": "open dist/XmasOverlay.app",
+    "typecheck": "tsc --noEmit",
+    "test:mcp": "node scripts/smoke-test-mcp.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.0.0",
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}

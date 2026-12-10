@@ -1,0 +1,8 @@
+node_modules/
+dist/
+overlay-win/bin/
+overlay-win/obj/
+overlay-win/publish/
+Library/
+.DS_Store
+*.log

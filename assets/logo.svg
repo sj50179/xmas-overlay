@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" shape-rendering="crispEdges">
+  <!-- ~10% transparent outer margin; rounded deep winter-navy badge -->
+  <rect x="12" y="12" width="104" height="104" rx="20" fill="#1b2230" stroke="#36425a" stroke-width="4" shape-rendering="geometricPrecision"/>
+
+  <!-- Twinkling snowfall dots -->
+  <rect x="28" y="28" width="4" height="4" fill="#dbeafe"/>
+  <rect x="94" y="32" width="4" height="4" fill="#93c5fd"/>
+  <rect x="40" y="46" width="4" height="4" fill="#ffffff"/>
+  <rect x="86" y="54" width="4" height="4" fill="#e0f2fe"/>
+  <rect x="26" y="68" width="4" height="4" fill="#bfdbfe"/>
+  <rect x="98" y="72" width="4" height="4" fill="#ffffff"/>
+
+  <!-- Snow ridge base inside badge -->
+  <rect x="20" y="96" width="88" height="12" fill="#cfe2ff"/>
+  <rect x="24" y="92" width="80" height="6" fill="#eef5ff"/>
+  <rect x="36" y="88" width="56" height="4" fill="#ffffff"/>
+
+  <!-- Pixel snowman -->
+  <!-- Top hat -->
+  <rect x="54" y="28" width="20" height="12" fill="#1e293b"/>
+  <rect x="54" y="36" width="20" height="4" fill="#ef4444"/>
+  <rect x="48" y="40" width="32" height="4" fill="#0f172a"/>
+
+  <!-- Head -->
+  <rect x="52" y="44" width="24" height="20" fill="#f8fafc"/>
+  <rect x="48" y="48" width="4" height="12" fill="#e2e8f0"/>
+  <rect x="76" y="48" width="4" height="12" fill="#e2e8f0"/>
+  <!-- Eyes & carrot nose -->
+  <rect x="56" y="50" width="4" height="4" fill="#0f172a"/>
+  <rect x="68" y="50" width="4" height="4" fill="#0f172a"/>
+  <rect x="62" y="54" width="10" height="4" fill="#f97316"/>
+
+  <!-- Red scarf -->
+  <rect x="50" y="64" width="28" height="6" fill="#dc2626"/>
+  <rect x="68" y="70" width="6" height="10" fill="#b91c1c"/>
+
+  <!-- Body -->
+  <rect x="46" y="70" width="36" height="22" fill="#ffffff"/>
+  <rect x="42" y="74" width="4" height="14" fill="#dbeafe"/>
+  <rect x="82" y="74" width="4" height="14" fill="#dbeafe"/>
+  <!-- Coal buttons -->
+  <rect x="62" y="76" width="4" height="4" fill="#1e293b"/>
+  <rect x="62" y="84" width="4" height="4" fill="#1e293b"/>
+  <!-- Twig arms -->
+  <rect x="34" y="72" width="10" height="4" fill="#78350f"/>
+  <rect x="84" y="72" width="10" height="4" fill="#78350f"/>
+</svg>
